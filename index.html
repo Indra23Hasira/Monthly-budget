@@ -35,6 +35,17 @@
   .input-field{width:100%; padding:14px 16px; border:1.5px solid #E1E8ED; border-radius:12px; font-size:15px; margin-bottom:12px; background:#fff;}
   .btn-primary{width:100%; padding:14px; background:var(--navy); color:#fff; border:none; border-radius:12px; font-size:15px; font-weight:600;}
   .auth-toggle{margin-top:16px; color:var(--navy); font-size:13px; text-decoration:underline;}
+  /* Floating label: tulisan "Email"/"Password" ada di dalam kolom, lalu naik mengecil saat diisi */
+  .float-field{position:relative; margin-bottom:12px; text-align:left;}
+  .float-field .input-field{margin-bottom:0; height:56px; padding:22px 16px 6px; transition:border-color .2s ease, box-shadow .2s ease;}
+  .float-field .input-field::placeholder{color:transparent;}
+  .float-field label{position:absolute; left:17px; top:50%; transform:translateY(-50%); transform-origin:left center;
+    font-size:15px; color:var(--muted); pointer-events:none; transition:top .18s ease, transform .18s ease, color .18s ease;}
+  .float-field .input-field:focus{outline:none; border-color:var(--navy); box-shadow:0 0 0 3px rgba(27,73,101,0.12);}
+  .float-field .input-field:focus + label,
+  .float-field .input-field:not(:placeholder-shown) + label{top:16px; transform:translateY(-50%) scale(0.78); font-weight:600; letter-spacing:0.2px;}
+  .float-field .input-field:focus + label{color:var(--navy);}
+  .float-field .input-field:-webkit-autofill + label{top:16px; transform:translateY(-50%) scale(0.78); font-weight:600;}
   .auth-error{color:var(--red); font-size:13px; margin-bottom:10px; min-height:16px;}
   .btn-google{width:100%; padding:13px; background:#fff; color:#3C4043; border:1.5px solid #E1E8ED; border-radius:12px; font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:16px;}
   .auth-divider{display:flex; align-items:center; text-align:center; color:var(--muted); font-size:12px; margin-bottom:16px;}
@@ -196,8 +207,14 @@
       Masuk dengan Google
     </button>
     <div class="auth-divider"><span>atau</span></div>
-    <input class="input-field" type="email" id="authEmail" placeholder="Email" autocomplete="email">
-    <input class="input-field" type="password" id="authPassword" placeholder="Password" autocomplete="current-password">
+    <div class="float-field">
+      <input class="input-field" type="email" id="authEmail" placeholder=" " autocomplete="email">
+      <label for="authEmail">Email</label>
+    </div>
+    <div class="float-field">
+      <input class="input-field" type="password" id="authPassword" placeholder=" " autocomplete="current-password">
+      <label for="authPassword" id="authPasswordLabel">Password</label>
+    </div>
     <button class="btn-primary" id="authSubmitBtn" onclick="doAuth()">Masuk</button>
     <div class="auth-forgot" id="authForgot" onclick="doForgotPassword()">Lupa password?</div>
     <div class="auth-toggle" onclick="toggleAuthMode()" id="authToggle">Belum punya akun? Daftar</div>
@@ -505,6 +522,8 @@ window.toggleAuthMode = function(){
   isRegisterMode = !isRegisterMode;
   document.getElementById('authSubmitBtn').textContent = isRegisterMode ? "Daftar" : "Masuk";
   document.getElementById('authToggle').textContent = isRegisterMode ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
+  document.getElementById('authPasswordLabel').textContent = isRegisterMode ? "Buat password (min. 6 karakter)" : "Password";
+  document.getElementById('authPassword').autocomplete = isRegisterMode ? 'new-password' : 'current-password';
   document.getElementById('authForgot').style.display = isRegisterMode ? 'none' : 'block';
   document.getElementById('authError').textContent = '';
   document.getElementById('authHint').textContent = '';
