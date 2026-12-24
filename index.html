@@ -74,6 +74,13 @@
   @keyframes loadbar{from{background-position:200% 0;} to{background-position:-200% 0;}}
   .field-label{font-size:11px; color:var(--muted); margin:-2px 0 6px 2px;}
   .field-hint{font-size:11px; color:var(--muted); margin:-6px 0 14px 2px; line-height:1.4;}
+  /* Saran periode saat gaji cair lebih awal */
+  .period-suggest{background:#FFF6E8; border:1.5px solid var(--orange); border-radius:12px; padding:12px 14px; margin:-4px 0 14px; font-size:13px; color:var(--navy); line-height:1.45;}
+  .period-suggest b{font-weight:700;}
+  .period-suggest .ps-acts{display:flex; gap:8px; margin-top:10px;}
+  .period-suggest .ps-acts button{flex:1; padding:10px; border-radius:10px; border:none; font-size:13px; font-weight:600;}
+  .period-suggest .ps-yes{background:var(--navy); color:#fff;}
+  .period-suggest .ps-no{background:#fff; color:var(--muted); border:1px solid #E1E8ED !important;}
   .modal-backdrop{position:fixed; inset:0; background:rgba(18,38,58,0.55); display:flex; align-items:flex-end; justify-content:center; z-index:1000;}
   .modal-sheet{background:#fff; width:100%; max-width:480px; border-radius:20px 20px 0 0; padding:22px 20px 28px; max-height:92vh; overflow-y:auto;}
   .modal-sheet h3{color:var(--navy); font-size:18px; margin-bottom:6px;}
@@ -314,8 +321,9 @@
       <input class="input-field" id="detailsInput" placeholder="Catatan (opsional)">
       <input class="input-field" id="dateInput" type="date" onchange="refreshTxPeriodOptions()">
       <div class="field-label">Masuk ke periode</div>
-      <select class="input-field" id="txPeriodSel"></select>
-      <div class="field-hint">Biarkan "Otomatis". Ubah hanya kalau perlu, misal gaji cair lebih awal karena tanggal gajian jatuh di hari libur.</div>
+      <select class="input-field" id="txPeriodSel" onchange="updatePeriodSuggestion()"></select>
+      <div class="period-suggest" id="periodSuggest" style="display:none;"></div>
+      <div class="field-hint">Biarkan "Otomatis". Ubah hanya kalau perlu, misal gaji cair lebih awal karena tanggal gajian jatuh di hari libur (app akan menyarankan otomatis).</div>
       <button class="btn-primary" id="saveTxBtn" onclick="saveTransaction()">Simpan Transaksi</button>
       <div class="auth-toggle" id="cancelEditLink" style="display:none; text-align:center;" onclick="startNewTransaction()">Batal edit, buat transaksi baru</div>
     </div>
@@ -1168,6 +1176,7 @@ window.selectType = function(type){
   document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
   document.getElementById('typebtn-'+type).classList.add('selected');
   renderCatChips();
+  updatePeriodSuggestion();
 }
 
 function renderCatChips(){
@@ -1239,12 +1248,62 @@ window.refreshTxPeriodOptions = function(manualKey){
   sel.innerHTML = `<option value="">Otomatis: ${periodDesc(autoKey)}</option>` +
     keys.sort().map(k => `<option value="${esc(k)}">${esc(periodDesc(k))}</option>`).join('');
   sel.value = (desired && desired !== autoKey) ? desired : '';
+  updatePeriodSuggestion();
+}
+
+// ---------- SARAN PERIODE: gaji cair lebih awal ----------
+// Kalau Income dicatat beberapa hari sebelum periode gajian berikutnya dimulai
+// (misal gajian tgl 25 tapi cair tgl 23 karena libur), sarankan masuk ke periode berikutnya.
+const EARLY_PAY_DAYS = 7; // berapa hari sebelum tanggal gajian masih dianggap "gaji cair lebih awal"
+let periodSuggestDismissed = ''; // periode yang sarannya sudah dijawab "Tidak" di form ini
+
+function earlyPaySuggestion(){
+  if(selectedType !== 'income') return null;
+  const sel = document.getElementById('txPeriodSel');
+  if(sel.value) return null; // pengguna sudah memilih periode sendiri
+  const dateStr = document.getElementById('dateInput').value || todayISO();
+  const autoKey = dateToPeriod(dateStr);
+  if(periodSuggestDismissed === autoKey + '|' + dateStr) return null;
+  const [ay, am] = autoKey.split('-').map(Number);
+  const nextKey = periodKeyOf(...addMonths(ay, am, 1));
+  const [ny, nm] = nextKey.split('-').map(Number);
+  const nextStart = periodRange(ny, nm).start;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const daysBefore = Math.round((nextStart - new Date(y, m - 1, d)) / 86400000);
+  if(daysBefore < 1 || daysBefore > EARLY_PAY_DAYS) return null;
+  return { autoKey, nextKey, daysBefore };
+}
+
+window.updatePeriodSuggestion = function(){
+  const box = document.getElementById('periodSuggest');
+  if(!box) return;
+  const sug = earlyPaySuggestion();
+  if(!sug){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = `💡 Tanggal ini ${sug.daysBefore} hari sebelum tanggal gajian. Kalau ini gaji yang cair lebih awal (misal karena libur), sebaiknya masuk ke periode <b>${esc(periodDesc(sug.nextKey))}</b>.
+    <div class="ps-acts">
+      <button type="button" class="ps-yes" onclick="acceptPeriodSuggestion('${esc(sug.nextKey)}')">Ya, ke ${esc(MONTH_NAMES_ID[parseInt(sug.nextKey.split('-')[1]) - 1])}</button>
+      <button type="button" class="ps-no" onclick="dismissPeriodSuggestion()">Tidak, tetap ${esc(MONTH_NAMES_ID[parseInt(sug.autoKey.split('-')[1]) - 1])}</button>
+    </div>`;
+  box.style.display = 'block';
+}
+
+window.acceptPeriodSuggestion = function(key){
+  document.getElementById('txPeriodSel').value = key;
+  updatePeriodSuggestion();
+  showToast(`Masuk ke periode ${periodDesc(key)}`);
+}
+
+window.dismissPeriodSuggestion = function(){
+  const dateStr = document.getElementById('dateInput').value || todayISO();
+  periodSuggestDismissed = dateToPeriod(dateStr) + '|' + dateStr;
+  updatePeriodSuggestion();
 }
 
 let editingTxId = null;
 
 window.startNewTransaction = function(){
   editingTxId = null;
+  periodSuggestDismissed = '';
   document.getElementById('amountInput').value = '';
   document.getElementById('amountInput').dataset.raw = '';
   document.getElementById('detailsInput').value = '';
@@ -1253,6 +1312,7 @@ window.startNewTransaction = function(){
   selectedType = null; selectedCategory = null;
   document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
   document.getElementById('catChips').innerHTML = '';
+  updatePeriodSuggestion();
   document.getElementById('saveTxBtn').textContent = 'Simpan Transaksi';
   document.getElementById('cancelEditLink').style.display = 'none';
   goPage('add');
