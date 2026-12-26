@@ -338,7 +338,7 @@ window.applyGlass = function(t){
   .morph-btn{display:block; height:52px; padding:0 16px; margin-left:auto; margin-right:auto; position:relative; overflow:hidden; white-space:nowrap;
     transition:width .38s cubic-bezier(.65,0,.35,1), border-radius .38s cubic-bezier(.65,0,.35,1), background .3s ease, box-shadow .3s ease, transform .15s ease;}
   .morph-btn.is-loading{width:52px; border-radius:26px; color:transparent; pointer-events:none;}
-  .morph-btn.is-loading::after{content:''; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px;
+  .morph-btn.is-loading::after{content:''; position:absolute; inset:0; margin:auto; width:24px; height:24px; box-sizing:border-box;
     border-radius:50%; border:2.5px solid rgba(255,255,255,0.35); border-top-color:#fff; animation:spin .7s linear infinite;}
   .morph-btn.is-success{background:linear-gradient(180deg,#8CC898 0%,#5FA36D 100%); box-shadow:0 8px 22px rgba(95,163,109,0.4), inset 0 1px 0 rgba(255,255,255,0.4); animation:morphPop .38s ease;}
   .morph-btn.is-error{background:linear-gradient(180deg,#E9787B 0%,#D04A4E 100%); box-shadow:0 8px 22px rgba(208,74,78,0.35), inset 0 1px 0 rgba(255,255,255,0.35); animation:morphShake .42s ease;}
