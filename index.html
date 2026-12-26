@@ -11,6 +11,33 @@
 <meta name="apple-mobile-web-app-title" content="Budget">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Ketebalan kaca: 0 = Bening (paling tembus pandang), 1 = Tegas (paling pekat). Disimpan di HP ini.
+window.GLASS_DEFAULT = 0.6;
+window.applyGlass = function(t){
+  t = Number(t); if(isNaN(t)) t = window.GLASS_DEFAULT; t = Math.min(1, Math.max(0, t));
+  var r = document.documentElement.style, n = function(x){ return Math.round(x * 1000) / 1000; };
+  var w = function(x){ return 'rgba(255,255,255,' + n(x) + ')'; };
+  r.setProperty('--glass',       w(0.10 + 0.78 * t));
+  r.setProperty('--glass-light', w(0.16 + 0.72 * t));
+  r.setProperty('--glass-input', w(0.28 + 0.57 * t));
+  r.setProperty('--glass-nav',   w(0.14 + 0.72 * t));
+  r.setProperty('--glass-modal', w(0.38 + 0.52 * t));
+  r.setProperty('--glass-blur', 'blur(' + n(28 - 8 * t) + 'px) saturate(' + Math.round(185 - 25 * t) + '%) brightness(' + n(1.08 - 0.08 * t) + ')');
+  // Tepi kaca berkilau (paling terang di sudut kiri atas & bawah, seperti kaca tebal di iOS)
+  r.setProperty('--glass-rim', 'linear-gradient(140deg,' + w(0.98 - 0.12 * t) + ' 0%,' + w(0.30 + 0.45 * t) + ' 42%,' + w(0.30 + 0.45 * t) + ' 62%,' + w(0.85 - 0.15 * t) + ' 100%)');
+  r.setProperty('--glass-shadow', '0 12px 32px rgba(27,73,101,' + n(0.08 + 0.04 * t) + '), inset 0 1px 1px ' + w(0.95) + ', inset 0 -1px 2px ' + w(0.60 - 0.40 * t) + ', inset 0 0 18px ' + w(0.22 - 0.20 * t));
+  r.setProperty('--glass-shadow-sm', '0 4px 14px rgba(27,73,101,0.07), inset 0 1px 0 ' + w(0.9) + ', inset 0 -1px 1px ' + w(0.45 - 0.30 * t));
+  r.setProperty('--bg-vivid', n(1 - 0.3 * t));
+  r.setProperty('--hdr-a1', n(0.74 + 0.16 * t));
+  r.setProperty('--hdr-a2', n(0.62 + 0.22 * t));
+};
+(function(){
+  var t = window.GLASS_DEFAULT;
+  try{ var v = localStorage.getItem('glassLevel'); if(v !== null && !isNaN(parseFloat(v))) t = parseFloat(v); }catch(e){}
+  window.applyGlass(t);
+})();
+</script>
 <style>
   :root{
     --navy:#1B4965; --navy-light:#EAF2F7; --pink:#F6C6C0; --orange:#F4B860;
@@ -191,6 +218,144 @@
   .reserve-hist-item .rh-note{color:var(--muted);}
   .reserve-hist-item .rh-amt{font-weight:600; color:var(--red);}
   .reserve-hist-item button{background:none; border:none; color:#ccc; font-size:14px;}
+
+  /* ======================= TEMA LIQUID GLASS =======================
+     Kaca buram (backdrop-filter) dipakai di permukaan besar saja: header, tab bar,
+     kartu dashboard, popup. Daftar panjang (Riwayat, Plan) memakai kaca ringan tanpa
+     blur supaya tetap ringan di HP. Ada cadangan putih solid kalau browser tidak
+     mendukung atau pengguna menyalakan "kurangi transparansi". */
+  :root{
+    --bg:#EEF3F8;
+    --glass:rgba(255,255,255,0.58);
+    --glass-light:rgba(255,255,255,0.66);
+    --glass-border:rgba(255,255,255,0.78);
+    --glass-blur:blur(22px) saturate(170%);
+    --glass-shadow:0 10px 30px rgba(27,73,101,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+    --glass-shadow-sm:0 4px 14px rgba(27,73,101,0.07), inset 0 1px 0 rgba(255,255,255,0.85);
+  }
+  html{background:#EEF3F8;}
+  body{background:transparent; padding-bottom:104px;}
+  html{background:linear-gradient(160deg, #F4F8FB 0%, #E5EDF4 100%) fixed;}
+  /* Gumpalan warna di latar: makin "Bening", makin berwarna supaya kacanya terlihat */
+  body::before{content:''; position:fixed; inset:-15%; z-index:-1; pointer-events:none; opacity:var(--bg-vivid, 0.75);
+    background:
+      radial-gradient(38% 30% at 12% 8%, rgba(110,175,205,0.85), transparent 70%),
+      radial-gradient(34% 28% at 92% 18%, rgba(240,170,160,0.85), transparent 70%),
+      radial-gradient(40% 32% at 85% 88%, rgba(244,184,96,0.62), transparent 70%),
+      radial-gradient(42% 36% at 8% 78%, rgba(127,184,138,0.60), transparent 70%),
+      radial-gradient(30% 24% at 55% 45%, rgba(143,193,214,0.40), transparent 70%);}
+  #app{background:transparent;}
+  .splash{background:#EEF3F8;}
+
+  /* Permukaan kaca utama */
+  .overview-card, .reserve-card, .pw-card, .summary-card, .type-btn, .modal-sheet, .btn-google, .bottomnav{
+    background:linear-gradient(var(--glass),var(--glass)) padding-box, var(--glass-rim) border-box;
+    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    border:1px solid transparent; box-shadow:var(--glass-shadow);}
+  .overview-card{border-radius:26px;}
+  .reserve-card{border-radius:22px;}
+  .pw-card{border-radius:20px;}
+  .summary-card{border-radius:18px;}
+  .type-btn{border-radius:18px;}
+  .type-btn.selected{background:rgba(234,242,247,0.85); border:1.5px solid var(--navy); box-shadow:0 6px 18px rgba(27,73,101,0.16), inset 0 1px 0 rgba(255,255,255,0.9);}
+
+  /* Kaca ringan (tanpa blur) untuk daftar panjang */
+  .tx-item, .plan-row, .catmgr-row, .chip{
+    background:var(--glass-light); border:1px solid var(--glass-border); box-shadow:var(--glass-shadow-sm);}
+  .tx-item{border-radius:16px;}
+  .tx-amt{white-space:nowrap;}
+  .plan-row{border-radius:16px;}
+  .catmgr-row{border-radius:14px;}
+  .chip{border-radius:999px;}
+  .chip.selected{background:linear-gradient(180deg,#25608A,#1B4965); color:#fff; border-color:rgba(255,255,255,0.35); box-shadow:0 6px 16px rgba(27,73,101,0.28), inset 0 1px 0 rgba(255,255,255,0.3);}
+
+  /* Kolom isian */
+  .input-field, .plan-row input.planned-input{background:var(--glass-input); border:1px solid rgba(255,255,255,0.85);
+    box-shadow:inset 0 1px 3px rgba(27,73,101,0.06), 0 1px 0 rgba(255,255,255,0.7); border-radius:14px;}
+  .input-field:focus, .plan-row input.planned-input:focus{outline:none; border-color:rgba(27,73,101,0.55); box-shadow:0 0 0 3px rgba(27,73,101,0.12), inset 0 1px 3px rgba(27,73,101,0.06);}
+  .planned-dest-input{background:rgba(255,255,255,0.5); border:1px dashed rgba(27,73,101,0.22); border-radius:10px;}
+
+  /* Tombol utama: kaca navy mengilap */
+  .btn-primary{border-radius:16px; background:linear-gradient(180deg,#25608A 0%,#1B4965 100%);
+    box-shadow:0 8px 20px rgba(27,73,101,0.26), inset 0 1px 0 rgba(255,255,255,0.32);
+    transition:transform .15s ease, box-shadow .2s ease, filter .2s ease;}
+  .btn-primary:active{transform:scale(0.97);}
+  .btn-demo{background:rgba(255,246,232,0.72); border-radius:16px;}
+  .reserve-toggle-btn{background:rgba(255,255,255,0.7); border:1px solid var(--glass-border); box-shadow:var(--glass-shadow-sm);}
+
+  /* Header kaca mengambang (isi halaman tampak buram di belakangnya saat di-scroll) */
+  .glass-header{position:sticky; top:0; z-index:40; border-radius:0 0 24px 24px;
+    background:linear-gradient(180deg, rgba(27,73,101,var(--hdr-a1)), rgba(27,73,101,var(--hdr-a2)));
+    -webkit-backdrop-filter:blur(20px) saturate(160%); backdrop-filter:blur(20px) saturate(160%);
+    box-shadow:0 10px 28px rgba(27,73,101,0.22), inset 0 -1px 0 rgba(255,255,255,0.12);}
+  .glass-header .topbar{background:transparent;}
+  .glass-header #periodRangeBar{background:transparent !important; padding-bottom:12px !important;}
+  .month-select select{background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.22); border-radius:10px;}
+  .icon-btn{background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.22); border-radius:12px;}
+
+  /* Tab bar kapsul mengambang */
+  .bottomnav{bottom:calc(12px + env(safe-area-inset-bottom)); width:calc(100% - 24px); max-width:456px;
+    padding:8px 6px; border-radius:32px;
+    background:linear-gradient(var(--glass-nav),var(--glass-nav)) padding-box, var(--glass-rim) border-box;
+    box-shadow:0 14px 34px rgba(27,73,101,0.18), inset 0 1px 1px rgba(255,255,255,0.95), inset 0 -1px 2px rgba(255,255,255,0.5);}
+  .navbtn{border-radius:22px; padding:6px 12px; transition:background .2s ease, color .2s ease;}
+  .navbtn.active{background:rgba(27,73,101,0.09);}
+  .fab-add{border:none; margin-top:-30px; background:radial-gradient(120% 120% at 30% 20%, #2F75A6 0%, #1B4965 60%, #133650 100%);
+    box-shadow:0 10px 22px rgba(27,73,101,0.42), inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -3px 6px rgba(0,0,0,0.22);}
+  .toast{pointer-events:none; bottom:calc(100px + env(safe-area-inset-bottom)); background:rgba(27,39,51,0.78);
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.14);}
+
+  /* Popup & kartu lain */
+  .modal-backdrop{background:rgba(18,38,58,0.32); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+  .modal-sheet{background:linear-gradient(var(--glass-modal),var(--glass-modal)) padding-box, var(--glass-rim) border-box; border-radius:28px 28px 0 0;}
+  .payday-chip{background:rgba(255,255,255,0.7); border:1px solid var(--glass-border); border-radius:16px;}
+  .plan-summary-card, .act-price{background:linear-gradient(160deg,#25608A 0%,#1B4965 100%); border-radius:20px;
+    box-shadow:0 10px 26px rgba(27,73,101,0.26), inset 0 1px 0 rgba(255,255,255,0.28);}
+  .period-suggest{background:rgba(255,246,232,0.8); border-color:rgba(244,184,96,0.9); border-radius:16px;}
+
+  /* Pengaturan Tampilan Kaca (mirip Setting > Liquid Glass di iPhone) */
+  .glass-preview{position:relative; height:150px; border-radius:20px; overflow:hidden; margin-bottom:14px;
+    background:url(icon-512.png) center 38%/115% no-repeat, linear-gradient(135deg,#F4B860,#E0575B 45%,#1B4965);}
+  .glass-preview .gp-bar{position:absolute; left:12px; right:12px; bottom:12px; display:flex; gap:8px;}
+  .glass-preview .gp-btn, .glass-preview .gp-search{height:44px; border-radius:22px; display:flex; align-items:center;
+    background:linear-gradient(var(--glass-nav),var(--glass-nav)) padding-box, var(--glass-rim) border-box; border:1px solid transparent;
+    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); box-shadow:var(--glass-shadow); color:var(--navy);}
+  .glass-preview .gp-btn{width:44px; justify-content:center; font-size:18px; font-weight:700;}
+  .glass-preview .gp-search{flex:1; padding:0 14px; gap:8px; font-size:14px; color:rgba(27,39,51,0.72);}
+  .glass-slider{display:flex; align-items:center; gap:12px; padding:6px 2px 0;}
+  .glass-slider svg{width:26px; height:26px; flex-shrink:0; color:var(--muted);}
+  .glass-slider input[type=range]{flex:1; -webkit-appearance:none; appearance:none; height:30px; background:transparent; margin:0;}
+  .glass-slider input[type=range]::-webkit-slider-runnable-track{height:5px; border-radius:3px;
+    background:linear-gradient(90deg, rgba(27,73,101,0.18), rgba(27,73,101,0.32));}
+  .glass-slider input[type=range]::-moz-range-track{height:5px; border-radius:3px; background:rgba(27,73,101,0.22);}
+  .glass-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:46px; height:28px; margin-top:-11.5px; border-radius:14px;
+    background:#fff; border:none; box-shadow:0 3px 10px rgba(27,73,101,0.22), 0 0 0 0.5px rgba(27,73,101,0.12);}
+  .glass-slider input[type=range]::-moz-range-thumb{width:46px; height:28px; border-radius:14px; background:#fff; border:none;
+    box-shadow:0 3px 10px rgba(27,73,101,0.22), 0 0 0 0.5px rgba(27,73,101,0.12);}
+  .glass-labels{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:600; padding:2px 40px 8px;}
+
+  /* Tombol morphing: tekan -> lingkaran loading -> ✓ Tersimpan */
+  .morph-btn{display:block; height:52px; padding:0 16px; margin-left:auto; margin-right:auto; position:relative; overflow:hidden; white-space:nowrap;
+    transition:width .38s cubic-bezier(.65,0,.35,1), border-radius .38s cubic-bezier(.65,0,.35,1), background .3s ease, box-shadow .3s ease, transform .15s ease;}
+  .morph-btn.is-loading{width:52px; border-radius:26px; color:transparent; pointer-events:none;}
+  .morph-btn.is-loading::after{content:''; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px;
+    border-radius:50%; border:2.5px solid rgba(255,255,255,0.35); border-top-color:#fff; animation:spin .7s linear infinite;}
+  .morph-btn.is-success{background:linear-gradient(180deg,#8CC898 0%,#5FA36D 100%); box-shadow:0 8px 22px rgba(95,163,109,0.4), inset 0 1px 0 rgba(255,255,255,0.4); animation:morphPop .38s ease;}
+  .morph-btn.is-error{background:linear-gradient(180deg,#E9787B 0%,#D04A4E 100%); box-shadow:0 8px 22px rgba(208,74,78,0.35), inset 0 1px 0 rgba(255,255,255,0.35); animation:morphShake .42s ease;}
+  @keyframes morphPop{0%{transform:scale(0.96);}60%{transform:scale(1.03);}100%{transform:scale(1);}}
+  @keyframes morphShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+
+  /* Cadangan: browser tanpa efek kaca, atau "kurangi transparansi" aktif */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .overview-card, .reserve-card, .pw-card, .summary-card, .type-btn, .modal-sheet, .btn-google, .bottomnav{background:rgba(255,255,255,0.94); border-color:rgba(255,255,255,0.9);}
+    .glass-header{background:#1B4965;}
+  }
+  @media (prefers-reduced-transparency: reduce){
+    .overview-card, .reserve-card, .pw-card, .summary-card, .type-btn, .modal-sheet, .btn-google, .bottomnav,
+    .tx-item, .plan-row, .catmgr-row, .chip, .input-field{background:#fff; border-color:#E1E8ED; -webkit-backdrop-filter:none; backdrop-filter:none;}
+    .glass-header{background:#1B4965; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  }
+  @media (prefers-reduced-motion: reduce){ .morph-btn{transition:none;} .morph-btn.is-success, .morph-btn.is-error{animation:none;} }
 </style>
 </head>
 <body>
@@ -250,6 +415,7 @@
     </div>
     <div class="load-bar" id="loadBar" style="display:none;"></div>
     <div class="demo-banner" id="demoBanner" style="display:none;">👀 Mode Demo — data contoh, tidak tersimpan <span onclick="signOutUser()">Keluar Demo</span></div>
+    <div class="glass-header">
     <div class="topbar">
       <h1 id="pageTitle">Dashboard</h1>
       <div class="top-actions">
@@ -261,6 +427,7 @@
       </div>
     </div>
     <div id="periodRangeBar" style="background:var(--navy); color:rgba(255,255,255,0.75); font-size:11px; text-align:center; padding:0 0 8px;"></div>
+    </div>
 
     <!-- DASHBOARD PAGE -->
     <div class="page" id="page-dashboard">
@@ -324,7 +491,7 @@
       <select class="input-field" id="txPeriodSel" onchange="updatePeriodSuggestion()"></select>
       <div class="period-suggest" id="periodSuggest" style="display:none;"></div>
       <div class="field-hint">Biarkan "Otomatis". Ubah hanya kalau perlu, misal gaji cair lebih awal karena tanggal gajian jatuh di hari libur (app akan menyarankan otomatis).</div>
-      <button class="btn-primary" id="saveTxBtn" onclick="saveTransaction()">Simpan Transaksi</button>
+      <button class="btn-primary morph-btn" id="saveTxBtn" onclick="saveTransaction()">Simpan Transaksi</button>
       <div class="auth-toggle" id="cancelEditLink" style="display:none; text-align:center;" onclick="startNewTransaction()">Batal edit, buat transaksi baru</div>
     </div>
 
@@ -354,6 +521,19 @@
         <select class="input-field" id="paydaySel" onchange="previewPayday()"></select>
         <div class="pw-note" id="paydayInfo" style="margin-bottom:0;"></div>
         <button class="btn-primary" id="paydaySaveBtn" style="display:none; margin-top:12px;" onclick="savePaydaySetting()">Simpan & Sesuaikan Periode</button>
+      </div>
+      <div class="section-label">Tampilan Kaca</div>
+      <div class="pw-card">
+        <div class="glass-preview" aria-hidden="true">
+          <div class="gp-bar"><span class="gp-btn">≡</span><span class="gp-search">🔍 Cari transaksi</span></div>
+        </div>
+        <div class="glass-slider">
+          <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="Bening"><rect x="2.5" y="5" width="15" height="12" rx="4"/><rect x="8.5" y="9" width="15" height="12" rx="4"/></svg>
+          <input type="range" id="glassRange" min="0" max="100" step="1" aria-label="Ketebalan kaca" oninput="setGlassLevel(this.value)">
+          <svg viewBox="0 0 26 26" fill="currentColor" aria-label="Tegas"><rect x="2.5" y="5" width="15" height="12" rx="4" opacity="0.45"/><rect x="8.5" y="9" width="15" height="12" rx="4"/></svg>
+        </div>
+        <div class="glass-labels"><span>Bening</span><span>Tegas</span></div>
+        <div class="pw-note" style="margin-bottom:0;">Bening lebih tembus pandang. Tegas lebih pekat sehingga tulisan dan tombol lebih kontras. Pengaturan ini disimpan di HP ini.</div>
       </div>
       <div class="section-label">Data</div>
       <button class="btn-primary" style="background:var(--blue); color:var(--navy); margin-bottom:20px;" onclick="exportCSV()">Export Semua Transaksi ke CSV</button>
@@ -728,6 +908,7 @@ async function startApp(user){
   await loadPreferences(isNewUser, prefSnap);
   initPeriodSelectors();
   renderPaydaySetting();
+  renderGlassSetting();
   loadPeriodData();
   initReserveTracking();
   refreshPeriodRangeBar();
@@ -1083,6 +1264,20 @@ function periodDesc(key, p = userPayday){
 }
 function currentPeriodDescFor(p){ return periodDesc(dateToPeriod(todayISO(), p), p); }
 
+// ---------- TAMPILAN KACA (Bening <-> Tegas) ----------
+function renderGlassSetting(){
+  const el = document.getElementById('glassRange');
+  if(!el) return;
+  let t = window.GLASS_DEFAULT;
+  try{ const v = localStorage.getItem('glassLevel'); if(v !== null && !isNaN(parseFloat(v))) t = parseFloat(v); }catch(e){}
+  el.value = Math.round(t * 100);
+}
+window.setGlassLevel = function(v){
+  const t = Math.min(100, Math.max(0, parseInt(v) || 0)) / 100;
+  window.applyGlass(t);
+  try{ localStorage.setItem('glassLevel', String(t)); }catch(e){}
+}
+
 function renderPaydaySetting(){
   const sel = document.getElementById('paydaySel');
   if(!sel.options.length) sel.innerHTML = paydayOptionsHtml();
@@ -1341,7 +1536,11 @@ window.editTransaction = function(id){
   goPage('add');
 }
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+let savingTx = false; // cegah tombol Simpan ditekan dua kali (transaksi dobel)
+
 window.saveTransaction = async function(){
+  if(savingTx) return;
   if(!selectedType){ showToast('Pilih jenis transaksi dulu'); return; }
   if(!selectedCategory){ showToast('Pilih kategori dulu'); return; }
   const raw = document.getElementById('amountInput').dataset.raw || '0';
@@ -1363,15 +1562,45 @@ window.saveTransaction = async function(){
     periodManual
   };
 
-  if(editingTxId){
-    await updateDoc(doc(db, 'users', currentUser.uid, 'transactions', editingTxId), payload);
-    showToast('Transaksi diupdate ✓');
-  } else {
-    await addDoc(collection(db, 'users', currentUser.uid, 'transactions'), { ...payload, createdAt: serverTimestamp() });
-    showToast('Transaksi tersimpan ✓');
+  // Tombol berubah: lingkaran loading -> "✓ Tersimpan" -> kembali ke Dashboard
+  const btn = document.getElementById('saveTxBtn');
+  const label = btn.textContent;
+  const isEdit = !!editingTxId;
+  savingTx = true;
+  btn.classList.remove('is-success', 'is-error');
+  btn.classList.add('is-loading');
+  const started = Date.now();
+  const write = isEdit
+    ? updateDoc(doc(db, 'users', currentUser.uid, 'transactions', editingTxId), payload)
+    : addDoc(collection(db, 'users', currentUser.uid, 'transactions'), { ...payload, createdAt: serverTimestamp() });
+  try{
+    // Data langsung tersimpan di HP. Kalau sinyal lambat/offline, jangan tunggu server lebih dari 3 detik:
+    // Firebase akan mengirimnya otomatis begitu online.
+    await Promise.race([write, sleep(3000)]);
+  } catch(e){
+    console.error(e);
+    await sleep(Math.max(0, 600 - (Date.now() - started)));
+    btn.classList.remove('is-loading');
+    btn.classList.add('is-error');
+    btn.textContent = 'Gagal menyimpan';
+    showToast(e && e.code === 'permission-denied'
+      ? 'Tidak bisa menyimpan: akun belum aktif atau tidak punya izin.'
+      : 'Gagal menyimpan. Cek koneksi internet lalu coba lagi.');
+    await sleep(1500);
+    btn.classList.remove('is-error');
+    btn.textContent = label;
+    savingTx = false;
+    return;
   }
-
+  write.catch(e => { console.error(e); showToast('Transaksi belum terkirim ke server. Cek koneksi internet.'); });
+  await sleep(Math.max(0, 700 - (Date.now() - started))); // loading tampil sebentar supaya terlihat
+  btn.textContent = isEdit ? '✓ Diupdate' : '✓ Tersimpan';
+  btn.classList.remove('is-loading');
+  btn.classList.add('is-success');
+  await sleep(1100);
   startNewTransaction();
+  btn.classList.remove('is-success');
+  savingTx = false;
   goPage('dashboard');
 }
 
