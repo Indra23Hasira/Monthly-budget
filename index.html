@@ -16,8 +16,28 @@
 window.GLASS_DEFAULT = 0.6;
 window.applyGlass = function(t){
   t = Number(t); if(isNaN(t)) t = window.GLASS_DEFAULT; t = Math.min(1, Math.max(0, t));
+  window.__glassT = t;
   var r = document.documentElement.style, n = function(x){ return Math.round(x * 1000) / 1000; };
   var w = function(x){ return 'rgba(255,255,255,' + n(x) + ')'; };
+  if(document.documentElement.getAttribute('data-theme') === 'dark'){
+    // Kaca gelap: isi kaca biru gelap tembus pandang, tepi berkilau tipis
+    var d = function(x){ return 'rgba(22,34,48,' + n(x) + ')'; };
+    r.setProperty('--glass',       d(0.22 + 0.62 * t));
+    r.setProperty('--glass-light', d(0.32 + 0.55 * t));
+    r.setProperty('--glass-input', 'rgba(40,56,74,' + n(0.40 + 0.45 * t) + ')');
+    r.setProperty('--glass-nav',   d(0.30 + 0.58 * t));
+    r.setProperty('--glass-modal', d(0.62 + 0.32 * t));
+    r.setProperty('--glass-blur', 'blur(' + n(28 - 8 * t) + 'px) saturate(' + Math.round(170 - 20 * t) + '%)');
+    r.setProperty('--glass-rim', 'linear-gradient(140deg,' + w(0.34 - 0.14 * t) + ' 0%,' + w(0.06 + 0.06 * t) + ' 42%,' + w(0.06 + 0.06 * t) + ' 62%,' + w(0.22 - 0.08 * t) + ' 100%)');
+    r.setProperty('--glass-shadow', '0 12px 32px rgba(0,0,0,0.38), inset 0 1px 1px ' + w(0.16) + ', inset 0 -1px 2px ' + w(0.06) + ', inset 0 0 18px ' + w(0.05 - 0.05 * t));
+    r.setProperty('--glass-shadow-sm', '0 4px 14px rgba(0,0,0,0.28), inset 0 1px 0 ' + w(0.08));
+    r.setProperty('--bg-vivid', n(0.85 - 0.3 * t));
+    r.setProperty('--hdr-rgb', '16,36,54');
+    r.setProperty('--hdr-a1', n(0.70 + 0.20 * t));
+    r.setProperty('--hdr-a2', n(0.58 + 0.26 * t));
+    return;
+  }
+  r.setProperty('--hdr-rgb', '27,73,101');
   r.setProperty('--glass',       w(0.10 + 0.78 * t));
   r.setProperty('--glass-light', w(0.16 + 0.72 * t));
   r.setProperty('--glass-input', w(0.28 + 0.57 * t));
@@ -32,10 +52,31 @@ window.applyGlass = function(t){
   r.setProperty('--hdr-a1', n(0.74 + 0.16 * t));
   r.setProperty('--hdr-a2', n(0.62 + 0.22 * t));
 };
+// Tema: 'light' (Terang), 'dark' (Gelap), 'system' (ikut tampilan HP, termasuk gelap otomatis saat malam)
+window.THEME_PREF = 'system';
+try{ var tp = localStorage.getItem('themePref'); if(tp === 'light' || tp === 'dark' || tp === 'system') window.THEME_PREF = tp; }catch(e){}
+window.__mqDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+window.resolvedTheme = function(){
+  return window.THEME_PREF === 'system' ? ((window.__mqDark && window.__mqDark.matches) ? 'dark' : 'light') : window.THEME_PREF;
+};
+window.applyTheme = function(pref){
+  if(pref) window.THEME_PREF = pref;
+  var th = window.resolvedTheme();
+  document.documentElement.setAttribute('data-theme', th);
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', th === 'dark' ? '#0D1722' : '#1B4965');
+  window.applyGlass(window.__glassT);
+  if(typeof window.onThemeChanged === 'function') window.onThemeChanged(th);
+};
+if(window.__mqDark){
+  var onSys = function(){ if(window.THEME_PREF === 'system') window.applyTheme(); };
+  if(window.__mqDark.addEventListener) window.__mqDark.addEventListener('change', onSys); else if(window.__mqDark.addListener) window.__mqDark.addListener(onSys);
+}
 (function(){
   var t = window.GLASS_DEFAULT;
   try{ var v = localStorage.getItem('glassLevel'); if(v !== null && !isNaN(parseFloat(v))) t = parseFloat(v); }catch(e){}
-  window.applyGlass(t);
+  window.__glassT = t;
+  window.applyTheme();
 })();
 </script>
 <style>
@@ -232,6 +273,7 @@ window.applyGlass = function(t){
     --glass-blur:blur(22px) saturate(170%);
     --glass-shadow:0 10px 30px rgba(27,73,101,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
     --glass-shadow-sm:0 4px 14px rgba(27,73,101,0.07), inset 0 1px 0 rgba(255,255,255,0.85);
+    --hdr-rgb:27,73,101;
   }
   html{background:#EEF3F8;}
   body{background:transparent; padding-bottom:104px;}
@@ -265,6 +307,7 @@ window.applyGlass = function(t){
   .tx-item{border-radius:16px;}
   .tx-amt{white-space:nowrap;}
   .plan-row{border-radius:16px;}
+  .reserve-card .plan-row{border-color:transparent; box-shadow:none;} /* isi kotak Sisa Uang Free: tanpa kotak di dalam kotak */
   .catmgr-row{border-radius:14px;}
   .chip{border-radius:999px;}
   .chip.selected{background:linear-gradient(180deg,#25608A,#1B4965); color:#fff; border-color:rgba(255,255,255,0.35); box-shadow:0 6px 16px rgba(27,73,101,0.28), inset 0 1px 0 rgba(255,255,255,0.3);}
@@ -285,7 +328,7 @@ window.applyGlass = function(t){
 
   /* Header kaca mengambang (isi halaman tampak buram di belakangnya saat di-scroll) */
   .glass-header{position:sticky; top:0; z-index:40; border-radius:0 0 24px 24px;
-    background:linear-gradient(180deg, rgba(27,73,101,var(--hdr-a1)), rgba(27,73,101,var(--hdr-a2)));
+    background:linear-gradient(180deg, rgba(var(--hdr-rgb),var(--hdr-a1)), rgba(var(--hdr-rgb),var(--hdr-a2)));
     -webkit-backdrop-filter:blur(20px) saturate(160%); backdrop-filter:blur(20px) saturate(160%);
     box-shadow:0 10px 28px rgba(27,73,101,0.22), inset 0 -1px 0 rgba(255,255,255,0.12);}
   .glass-header .topbar{background:transparent;}
@@ -354,6 +397,68 @@ window.applyGlass = function(t){
     .overview-card, .reserve-card, .pw-card, .summary-card, .type-btn, .modal-sheet, .btn-google, .bottomnav,
     .tx-item, .plan-row, .catmgr-row, .chip, .input-field{background:#fff; border-color:#E1E8ED; -webkit-backdrop-filter:none; backdrop-filter:none;}
     .glass-header{background:#1B4965; -webkit-backdrop-filter:none; backdrop-filter:none;}
+  }
+
+  /* Pilihan tema (Terang / Gelap / Sistem) */
+  .seg{display:flex; background:rgba(118,118,128,0.14); border-radius:12px; padding:3px; gap:2px;}
+  .seg button{flex:1; border:none; background:transparent; border-radius:10px; padding:9px 4px; font-size:13px; font-weight:600; color:var(--text); font-family:inherit; transition:background .2s ease, box-shadow .2s ease;}
+  .seg button.on{background:#fff; box-shadow:0 2px 8px rgba(27,73,101,0.14);}
+
+  /* ======================= MODE GELAP ======================= */
+  html[data-theme="dark"]{color-scheme:dark; --navy:#8CC3EA; --navy-light:rgba(140,195,234,0.14); --text:#E6EDF3; --muted:#93A4B5;
+    --card:#16222F; --bg:#0D1722; --glass-border:rgba(255,255,255,0.12); background:linear-gradient(160deg,#0F1B27 0%,#0A121B 100%) fixed;}
+  html[data-theme="dark"] body{color:var(--text);}
+  html[data-theme="dark"] body::before{background:
+      radial-gradient(38% 30% at 12% 8%, rgba(38,110,150,0.70), transparent 70%),
+      radial-gradient(34% 28% at 92% 18%, rgba(150,70,95,0.50), transparent 70%),
+      radial-gradient(40% 32% at 85% 88%, rgba(170,110,40,0.42), transparent 70%),
+      radial-gradient(42% 36% at 8% 78%, rgba(40,120,80,0.42), transparent 70%),
+      radial-gradient(30% 24% at 55% 45%, rgba(60,90,140,0.35), transparent 70%);}
+  html[data-theme="dark"] .splash{background:#0D1722;}
+  html[data-theme="dark"] .splash .spin{border-color:#24384A; border-top-color:var(--navy);}
+  html[data-theme="dark"] .input-field, html[data-theme="dark"] .plan-row input.planned-input, html[data-theme="dark"] select{color:var(--text); border-color:rgba(255,255,255,0.10);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,0.25);}
+  html[data-theme="dark"] .input-field:focus, html[data-theme="dark"] .plan-row input.planned-input:focus{border-color:rgba(140,195,234,0.6); box-shadow:0 0 0 3px rgba(140,195,234,0.16);}
+  html[data-theme="dark"] .float-field .input-field:focus + label{color:var(--navy);}
+  html[data-theme="dark"] .planned-dest-input{background:rgba(255,255,255,0.04); border-color:rgba(140,195,234,0.25); color:var(--navy);}
+  html[data-theme="dark"] .chip, html[data-theme="dark"] .type-btn, html[data-theme="dark"] .payday-chip, html[data-theme="dark"] .catmgr-row{color:var(--text);}
+  html[data-theme="dark"] .type-btn.selected{background:rgba(140,195,234,0.14); color:var(--navy); border-color:var(--navy);}
+  html[data-theme="dark"] .payday-chip{background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.12); color:var(--navy);}
+  html[data-theme="dark"] .auth-divider::before, html[data-theme="dark"] .auth-divider::after{border-bottom-color:rgba(255,255,255,0.12);}
+  html[data-theme="dark"] .btn-google{color:var(--text);}
+  html[data-theme="dark"] .auth-info{color:#7FD08A;}
+  html[data-theme="dark"] .btn-demo{background:rgba(244,184,96,0.12);}
+  html[data-theme="dark"] .demo-banner{color:#10283A;}
+  html[data-theme="dark"] .reserve-row, html[data-theme="dark"] .reserve-hist-item{border-bottom-color:rgba(255,255,255,0.08);}
+  html[data-theme="dark"] .reserve-total-row{border-top-color:rgba(255,255,255,0.12);}
+  html[data-theme="dark"] #reserveForm{border-top-color:rgba(255,255,255,0.15);}
+  html[data-theme="dark"] .reserve-toggle-btn{background:rgba(255,255,255,0.08);}
+  html[data-theme="dark"] .admin-item{border-top-color:rgba(255,255,255,0.08);}
+  html[data-theme="dark"] .pill{background:rgba(140,195,234,0.16);}
+  html[data-theme="dark"] .period-suggest{background:rgba(244,184,96,0.12); border-color:rgba(244,184,96,0.6); color:var(--text);}
+  html[data-theme="dark"] .period-suggest .ps-yes{background:linear-gradient(180deg,#2F75A6,#1B4965); color:#fff;}
+  html[data-theme="dark"] .period-suggest .ps-no{background:rgba(255,255,255,0.08); color:var(--muted); border-color:rgba(255,255,255,0.14) !important;}
+  html[data-theme="dark"] .glass-slider input[type=range]::-webkit-slider-runnable-track{background:rgba(255,255,255,0.18);}
+  html[data-theme="dark"] .glass-slider input[type=range]::-moz-range-track{background:rgba(255,255,255,0.18);}
+  html[data-theme="dark"] .glass-preview .gp-btn{color:var(--navy);}
+  html[data-theme="dark"] .glass-preview .gp-search{color:rgba(230,237,243,0.8);}
+  html[data-theme="dark"] .seg{background:rgba(118,118,128,0.24);}
+  html[data-theme="dark"] .seg button.on{background:rgba(255,255,255,0.16); box-shadow:0 2px 8px rgba(0,0,0,0.3);}
+  html[data-theme="dark"] .toast{background:rgba(40,56,74,0.9);}
+  /* Tombol dengan warna latar terang yang ditulis langsung di kode: tulisan tetap gelap */
+  html[data-theme="dark"] button[style*="background:var(--blue)"], html[data-theme="dark"] button[style*="background:var(--orange)"]{color:#10283A !important;}
+  html[data-theme="dark"] button[style*="background:var(--navy)"]{background:linear-gradient(180deg,#2F75A6,#1B4965) !important; color:#fff !important;}
+  html[data-theme="dark"] button[style*="background:#F1F4F6"]{background:rgba(255,255,255,0.08) !important;}
+  html[data-theme="dark"] button[style*="background:#FDECEC"]{background:rgba(224,87,91,0.18) !important;}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-theme="dark"] .overview-card, html[data-theme="dark"] .reserve-card, html[data-theme="dark"] .pw-card, html[data-theme="dark"] .summary-card,
+    html[data-theme="dark"] .type-btn, html[data-theme="dark"] .modal-sheet, html[data-theme="dark"] .btn-google, html[data-theme="dark"] .bottomnav{background:#16222F; border-color:rgba(255,255,255,0.1);}
+  }
+  @media (prefers-reduced-transparency: reduce){
+    html[data-theme="dark"] .overview-card, html[data-theme="dark"] .reserve-card, html[data-theme="dark"] .pw-card, html[data-theme="dark"] .summary-card,
+    html[data-theme="dark"] .type-btn, html[data-theme="dark"] .modal-sheet, html[data-theme="dark"] .btn-google, html[data-theme="dark"] .bottomnav,
+    html[data-theme="dark"] .tx-item, html[data-theme="dark"] .plan-row, html[data-theme="dark"] .catmgr-row, html[data-theme="dark"] .chip, html[data-theme="dark"] .input-field{background:#16222F; border-color:rgba(255,255,255,0.1);}
+    html[data-theme="dark"] .glass-header{background:#122436;}
   }
   @media (prefers-reduced-motion: reduce){ .morph-btn{transition:none;} .morph-btn.is-success, .morph-btn.is-error{animation:none;} }
 </style>
@@ -521,6 +626,15 @@ window.applyGlass = function(t){
         <select class="input-field" id="paydaySel" onchange="previewPayday()"></select>
         <div class="pw-note" id="paydayInfo" style="margin-bottom:0;"></div>
         <button class="btn-primary" id="paydaySaveBtn" style="display:none; margin-top:12px;" onclick="savePaydaySetting()">Simpan & Sesuaikan Periode</button>
+      </div>
+      <div class="section-label">Tema</div>
+      <div class="pw-card">
+        <div class="seg" id="themeSeg" role="radiogroup" aria-label="Tema">
+          <button type="button" data-theme-opt="light" onclick="setThemePref('light')">☀️ Terang</button>
+          <button type="button" data-theme-opt="dark" onclick="setThemePref('dark')">🌙 Gelap</button>
+          <button type="button" data-theme-opt="system" onclick="setThemePref('system')">⚙️ Sistem</button>
+        </div>
+        <div class="pw-note" id="themeNote" style="margin:10px 0 0;"></div>
       </div>
       <div class="section-label">Tampilan Kaca</div>
       <div class="pw-card">
@@ -909,6 +1023,7 @@ async function startApp(user){
   initPeriodSelectors();
   renderPaydaySetting();
   renderGlassSetting();
+  renderThemeSetting();
   loadPeriodData();
   initReserveTracking();
   refreshPeriodRangeBar();
@@ -1263,6 +1378,31 @@ function periodDesc(key, p = userPayday){
   return `${MONTH_NAMES_ID[m-1]} ${y} (${periodRangeLabel(y, m, p)})`;
 }
 function currentPeriodDescFor(p){ return periodDesc(dateToPeriod(todayISO(), p), p); }
+
+// ---------- TEMA (Terang / Gelap / Sistem) ----------
+const isDarkTheme = () => document.documentElement.getAttribute('data-theme') === 'dark';
+function renderThemeSetting(){
+  const seg = document.getElementById('themeSeg');
+  if(!seg) return;
+  seg.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.themeOpt === window.THEME_PREF;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.setAttribute('role', 'radio');
+  });
+  const now = isDarkTheme() ? 'Gelap' : 'Terang';
+  document.getElementById('themeNote').textContent = window.THEME_PREF === 'system'
+    ? `Mengikuti tampilan HP (sekarang: ${now}). Kalau HP diatur Otomatis, app ikut gelap saat malam dan terang saat siang. Disimpan di HP ini.`
+    : 'Disimpan di HP ini.';
+}
+window.setThemePref = function(p){
+  try{ localStorage.setItem('themePref', p); }catch(e){}
+  window.applyTheme(p);
+  renderThemeSetting();
+}
+// Dipanggil oleh skrip <head> setiap tema berganti (termasuk saat HP berganti gelap/terang sendiri)
+window.onThemeChanged = function(){
+  renderThemeSetting();
+  if(currentUser && userCategories) renderDashboard(); // grafik & warna rekening ikut tema
+}
 
 // ---------- TAMPILAN KACA (Bening <-> Tegas) ----------
 function renderGlassSetting(){
@@ -1658,11 +1798,16 @@ function renderDashboard(){
   const left = income - fixed - variable - savings - debts;
 
   document.getElementById('leftToSpend').textContent = formatRp(left);
-  document.getElementById('leftToSpend').style.color = left < 0 ? '#E0575B' : '#1B4965';
+  document.getElementById('leftToSpend').style.color = left < 0 ? '#E0575B' : 'var(--navy)';
 
   document.getElementById('rekapAlokasiCard').innerHTML = buildRekapAlokasiHtml();
   document.getElementById('sisaFreeCard').innerHTML = buildSisaFreeHtml();
 
+  const dark = isDarkTheme();
+  if(window.Chart){
+    Chart.defaults.color = dark ? '#93A4B5' : '#666';
+    Chart.defaults.borderColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
+  }
   // Ring chart (spent vs left, based on income as total)
   const spent = fixed+variable+savings+debts;
   const total = income > 0 ? income : (spent || 1);
@@ -1672,7 +1817,7 @@ function renderDashboard(){
     type:'doughnut',
     data:{ labels:['Terpakai','Sisa'], datasets:[{
       data:[Math.min(spent,total), Math.max(total-spent,0)],
-      backgroundColor:['#F6C6C0','#EAF2F7'], borderWidth:0
+      backgroundColor:['#F6C6C0', dark ? 'rgba(255,255,255,0.10)' : '#EAF2F7'], borderWidth:0
     }]},
     options:{ cutout:'70%', plugins:{legend:{display:false}}, responsive:true, maintainAspectRatio:false }
   });
@@ -1692,7 +1837,7 @@ function renderDashboard(){
     data:{
       labels:['Income','Fixed','Variable','Savings','Debts'],
       datasets:[
-        { label:'Planned', data:plannedVals, backgroundColor:'#C9D6DD' },
+        { label:'Planned', data:plannedVals, backgroundColor: dark ? '#3B4D5F' : '#C9D6DD' },
         { label:'Actual', data:actualVals, backgroundColor:['#7FB88A','#F6C6C0','#F4B860','#8FC1D6','#E0575B'] }
       ]
     },
@@ -1917,7 +2062,17 @@ const BANK_BRAND_COLORS = [
 ];
 function getDestinationColor(name){
   const found = BANK_BRAND_COLORS.find(b => b.match.test(name));
-  return found ? found.color : '#1B4965';
+  const c = found ? found.color : '#1B4965';
+  return isDarkTheme() ? lightenForDark(c) : c;
+}
+// Warna yang terlalu gelap untuk latar gelap dicampur putih secukupnya
+function lightenForDark(hex){
+  const v = parseInt(hex.slice(1), 16), r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if(lum >= 0.55) return hex;
+  const mix = Math.min(0.6, 0.62 - lum * 0.6);
+  const m = x => Math.round(x + (255 - x) * mix).toString(16).padStart(2, '0');
+  return '#' + m(r) + m(g) + m(b);
 }
 
 function computeDestinationRekap(){
@@ -1967,7 +2122,7 @@ function buildRekapAlokasiHtml(){
           const icon = isDone ? '✓' : (isPartial ? '◐' : '○');
           const iconColor = isDone ? 'var(--green)' : (isPartial ? 'var(--orange)' : '#C9D2D8');
           const amtText = isDone ? formatRp(it.planned) : `${formatRp(it.actual)} / ${formatRp(it.planned)}`;
-          const amtColor = isDone ? 'var(--green)' : (isPartial ? '#B8860B' : 'var(--muted)');
+          const amtColor = isDone ? 'var(--green)' : (isPartial ? (isDarkTheme() ? 'var(--orange)' : '#B8860B') : 'var(--muted)');
           return `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; padding:3px 0 3px 4px;">
             <span style="display:flex; align-items:center; gap:6px; color:var(--muted);"><span style="color:${iconColor}; font-weight:700; width:12px; display:inline-block;">${icon}</span>${esc(it.label)}</span>
             <span style="color:${amtColor}; font-weight:${isDone ? '700' : '500'};">${amtText}</span>
